@@ -22,7 +22,7 @@ import { toPdfBytes, imagesToPdf, mergePdfs, blankPdf, pdfName, ImportError } fr
 import { showSignMenu, askDigitalIdPassword, verifyDialog, manageDigitalIdDialog } from './signature.js';
 import { signPdf, hasSignatures } from './certificate.js';
 import {
-  isApp, pickFiles, saveFile, readPath, fileToEntry, extOf, stripExt, baseName, setWindowTitle, onCloseRequested,
+  isApp, isHostedPreview, pickFiles, saveFile, readPath, fileToEntry, extOf, stripExt, baseName, setWindowTitle, onCloseRequested,
   onFileDrop, startupFiles, onOpenFilesRequest, pickFolder, joinPath, writePath, IMAGE_EXT,
 } from './platform.js';
 
@@ -40,6 +40,7 @@ initShare({ finalBytes: () => finalBytes({ certify: false }) });
 setTool('select');
 if (!settings.sidebar) $('#sidebar').classList.add('collapsed');
 renderRecent();
+updateTitle();
 wireToolbar();
 wireViewerEvents();
 wireKeyboard();
@@ -265,6 +266,7 @@ function refreshUi(what) {
 function updateTitle() {
   const el = $('#docTitle');
   el.replaceChildren();
+  if (isHostedPreview) el.append(h('span', { class: 'badge', title: 'Browser preview of the Windows app' }, 'Web preview'));
   if (!state.doc) { setWindowTitle('PDF Tool'); return; }
   el.append(h('span', {}, state.name));
   if (state.dirty) el.append(h('span', { class: 'dirty', title: 'Unsaved changes' }, '●'));

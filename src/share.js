@@ -3,7 +3,7 @@
 import { state } from './state.js';
 import { $, h, toast, withBusy, showMenu } from './ui.js';
 import { pdfjs, DOC_OPTIONS } from './viewer.js';
-import { isApp, writeTemp, revealInFolder, emailWithOutlook, openUrl, downloadBytes, stripExt } from './platform.js';
+import { isApp, isHostedPreview, writeTemp, revealInFolder, emailWithOutlook, openUrl, downloadBytes, stripExt } from './platform.js';
 
 let getBytes = async () => state.bytes; // set by main: produces the final PDF (markup included)
 
@@ -21,6 +21,12 @@ const pdfFileName = () => (state.name ? `${stripExt(state.name)}.pdf` : 'documen
  * flattened, unprotected copy.
  */
 export async function printDocument() {
+  if (isHostedPreview) {
+    // The web preview's sandbox blocks printing; hand over the PDF instead.
+    const bytes = await withBusy('Preparing PDF…', getBytes);
+    if (await downloadBytes(bytes, pdfFileName())) toast('Printing is blocked in the web preview. Open the downloaded PDF to print it; the Windows app prints directly.', { timeout: 7000 });
+    return;
+  }
   const root = $('#printRoot');
   root.replaceChildren();
   let doc;
@@ -82,7 +88,7 @@ async function sharedCopy() {
 export async function shareSheet() {
   const { bytes, name, path } = await withBusy('Preparing…', sharedCopy);
   const file = new File([bytes], name, { type: 'application/pdf' });
-  if (navigator.canShare?.({ files: [file] })) {
+  if (!isHostedPreview && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: name });
       return;
@@ -95,7 +101,7 @@ export async function shareSheet() {
     await revealInFolder(path);
     toast('The PDF is selected in File Explorer. Drag it into Teams, an email or a chat.', { type: 'info', timeout: 7000 });
   } else {
-    downloadBytes(bytes, name);
+    await downloadBytes(bytes, name);
     toast('Downloaded. Attach it from your Downloads folder.', { timeout: 5000 });
   }
 }
@@ -119,7 +125,8 @@ export async function emailFile() {
       return;
     }
   }
-  downloadBytes(bytes, name);
+  if (!(await downloadBytes(bytes, name))) return;
+  if (isHostedPreview) { toast('Downloaded the PDF. Attach it to an email from your Downloads folder.', { timeout: 6000 }); return; }
   window.location.href = `mailto:?subject=${encodeURIComponent(subject)}`;
   toast('Downloaded the PDF. Attach it to the new email from Downloads.', { timeout: 6000 });
 }
@@ -127,7 +134,7 @@ export async function emailFile() {
 export async function showInFolder() {
   if (!isApp) {
     const bytes = await getBytes();
-    downloadBytes(bytes, pdfFileName());
+    await downloadBytes(bytes, pdfFileName());
     return;
   }
   if (state.path && !state.dirty) return revealInFolder(state.path);

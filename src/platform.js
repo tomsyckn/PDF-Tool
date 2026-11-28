@@ -2,6 +2,14 @@
 // plain browser tab (used for development/testing) lives here.
 
 export const isApp = typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
+/** Running as a hosted web preview inside claude.ai (sandboxed: no print/share). */
+export const isHostedPreview = !isApp && typeof window !== 'undefined' && typeof window.claude?.use === 'function';
+let hostDownloads;
+function getHostDownloads() {
+  hostDownloads ||= window.claude.use('downloads').catch(() => null);
+  return hostDownloads;
+}
+if (isHostedPreview) getHostDownloads();
 
 let tauri = null;
 async function T() {
@@ -102,7 +110,7 @@ export async function saveFile(bytes, { path, suggestedName = 'document.pdf', sa
     await writePath(target, bytes);
     return { path: target, name: baseName(target) };
   }
-  downloadBytes(bytes, suggestedName);
+  if ((await downloadBytes(bytes, suggestedName)) === false) return null;
   return { name: suggestedName };
 }
 
@@ -122,7 +130,18 @@ export function joinPath(dir, name) {
   return dir.replace(/[\\/]+$/, '') + sep + name;
 }
 
-export function downloadBytes(bytes, name, type = 'application/pdf') {
+export async function downloadBytes(bytes, name, type = 'application/pdf') {
+  if (isHostedPreview) {
+    const dl = await getHostDownloads();
+    if (!dl) throw new Error('Saving files is not available in this preview.');
+    try {
+      await dl.save({ filename: name, data: new Blob([bytes], { type }) });
+    } catch (e) {
+      if (e?.code === 'declined') return false;
+      throw new Error(e?.message || 'The file could not be saved.');
+    }
+    return true;
+  }
   const url = URL.createObjectURL(new Blob([bytes], { type }));
   const a = document.createElement('a');
   a.href = url;
@@ -131,6 +150,7 @@ export function downloadBytes(bytes, name, type = 'application/pdf') {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
+  return true;
 }
 
 /** Write to %TEMP%\PDF Tool\name and return the full path. */
