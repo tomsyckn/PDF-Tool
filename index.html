@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <title>PDF Tool</title>
+  </head>
+  <body>
+    <div id="app">
+      <!-- Row 1: file actions, document name, search, theme -->
+      <header class="topbar">
+        <div class="brand">
+          <img src="/logo.svg" alt="" class="brand-logo" />
+          <span class="brand-name">PDF Tool</span>
+        </div>
+        <div class="btn-group">
+          <button class="btn labeled" data-action="open" data-tip="Open (Ctrl+O)"><i data-icon="FolderOpen"></i><span>Open</span></button>
+          <button class="btn labeled" data-action="save" data-tip="Save (Ctrl+S)" data-needs-doc><i data-icon="Save"></i><span>Save</span></button>
+          <button class="btn" data-action="saveAs" data-tip="Save a copy as… (Ctrl+Shift+S)" data-needs-doc><i data-icon="FileDown"></i></button>
+          <button class="btn labeled" data-action="print" data-tip="Print or Microsoft Print to PDF (Ctrl+P)" data-needs-doc><i data-icon="Printer"></i><span>Print</span></button>
+          <button class="btn labeled" data-action="shareMenu" data-tip="Share, email, Teams…" data-needs-doc><i data-icon="Share2"></i><span>Share</span></button>
+        </div>
+        <div class="doc-title" id="docTitle"></div>
+        <div class="btn-group right">
+          <button class="btn" data-action="search" data-tip="Find in document (Ctrl+F)" data-needs-doc><i data-icon="Search"></i></button>
+          <button class="btn" data-action="moreMenu" data-tip="More tools"><i data-icon="LayoutGrid"></i></button>
+          <button class="btn" data-action="theme" data-tip="Light / dark theme"><i data-icon="SunMoon"></i></button>
+          <button class="btn" data-action="help" data-tip="Keyboard shortcuts &amp; about"><i data-icon="CircleHelp"></i></button>
+        </div>
+      </header>
+
+      <!-- Row 2: view controls + markup tools -->
+      <nav class="toolbar" data-needs-doc>
+        <div class="btn-group">
+          <button class="btn" data-action="sidebar" data-tip="Pages panel"><i data-icon="PanelLeft"></i></button>
+          <div class="page-nav">
+            <button class="btn sm" data-action="prevPage" data-tip="Previous page"><i data-icon="ChevronUp"></i></button>
+            <input id="pageInput" type="text" inputmode="numeric" value="1" aria-label="Page number" />
+            <span id="pageCount">/ 1</span>
+            <button class="btn sm" data-action="nextPage" data-tip="Next page"><i data-icon="ChevronDown"></i></button>
+          </div>
+        </div>
+        <span class="sep"></span>
+        <div class="btn-group">
+          <button class="btn" data-action="zoomOut" data-tip="Zoom out (Ctrl+−)"><i data-icon="ZoomOut"></i></button>
+          <select id="zoomSelect" aria-label="Zoom">
+            <option value="auto">Automatic</option>
+            <option value="page-fit">Whole page</option>
+            <option value="page-width">Page width</option>
+            <option value="0.5">50%</option>
+            <option value="0.75">75%</option>
+            <option value="1">100%</option>
+            <option value="1.25">125%</option>
+            <option value="1.5">150%</option>
+            <option value="2">200%</option>
+            <option value="3">300%</option>
+            <option value="4">400%</option>
+            <option value="custom" hidden>—</option>
+          </select>
+          <button class="btn" data-action="zoomIn" data-tip="Zoom in (Ctrl++)"><i data-icon="ZoomIn"></i></button>
+          <button class="btn" data-action="rotateLeft" data-tip="Rotate page left"><i data-icon="RotateCcw"></i></button>
+          <button class="btn" data-action="rotateRight" data-tip="Rotate page right"><i data-icon="RotateCw"></i></button>
+        </div>
+        <span class="sep"></span>
+        <div class="btn-group tools" id="tools">
+          <button class="btn tool" data-tool="select" data-tip="Select text &amp; markup (V)"><i data-icon="MousePointer2"></i></button>
+          <button class="btn tool" data-tool="hand" data-tip="Pan (H, or hold Space)"><i data-icon="Hand"></i></button>
+          <button class="btn tool" data-tool="highlight" data-tip="Highlighter – select text or drag a box (L)"><i data-icon="Highlighter"></i></button>
+          <button class="btn tool" data-tool="pen" data-tip="Pen (P)"><i data-icon="PenLine"></i></button>
+          <button class="btn tool" data-tool="text" data-tip="Add text box (T)"><i data-icon="Type"></i></button>
+          <button class="btn tool" data-tool="shape" data-tip="Shapes (S)"><i data-icon="Shapes"></i></button>
+          <button class="btn tool" data-tool="eraser" data-tip="Eraser – click markup to remove (E)"><i data-icon="Eraser"></i></button>
+          <span class="sep"></span>
+          <button class="btn labeled accent" data-action="signMenu" data-tip="Sign document"><i data-icon="Signature"></i><span>Sign</span></button>
+          <button class="btn tool" data-tool="stamp" data-tip="Date &amp; time stamp (D)"><i data-icon="CalendarClock"></i></button>
+          <button class="btn" data-action="insertImage" data-tip="Insert image"><i data-icon="ImagePlus"></i></button>
+        </div>
+        <span class="sep"></span>
+        <div class="btn-group">
+          <button class="btn" data-action="undo" data-tip="Undo (Ctrl+Z)"><i data-icon="Undo2"></i></button>
+          <button class="btn" data-action="redo" data-tip="Redo (Ctrl+Y)"><i data-icon="Redo2"></i></button>
+        </div>
+      </nav>
+
+      <!-- Row 3: tool options (color, thickness…) -->
+      <div class="propsbar" id="propsbar" hidden></div>
+
+      <main class="main">
+        <aside id="sidebar" class="sidebar" data-needs-doc>
+          <div class="sidebar-head">
+            <span>Pages</span>
+            <div class="btn-group">
+              <button class="btn sm" data-action="insertPages" data-tip="Insert pages from another file"><i data-icon="FilePlus2"></i></button>
+              <button class="btn sm" data-action="insertBlank" data-tip="Insert blank page"><i data-icon="FilePlus"></i></button>
+              <button class="btn sm" data-action="extractPages" data-tip="Save selected pages as a new PDF"><i data-icon="FileOutput"></i></button>
+              <button class="btn sm danger" data-action="deletePages" data-tip="Delete selected pages"><i data-icon="Trash2"></i></button>
+            </div>
+          </div>
+          <div id="thumbs" class="thumbs" tabindex="0"></div>
+        </aside>
+
+        <section class="viewer-wrap" id="viewerWrap">
+          <div id="viewerContainer" class="viewer-container" tabindex="0">
+            <div id="viewer" class="pdfViewer"></div>
+          </div>
+
+          <div id="findbar" class="findbar" hidden>
+            <i data-icon="Search"></i>
+            <input id="findInput" type="text" placeholder="Find in document" />
+            <span id="findCount" class="muted"></span>
+            <button class="btn sm" data-action="findPrev" data-tip="Previous (Shift+Enter)"><i data-icon="ChevronUp"></i></button>
+            <button class="btn sm" data-action="findNext" data-tip="Next (Enter)"><i data-icon="ChevronDown"></i></button>
+            <label class="check"><input type="checkbox" id="findCase" /> Match case</label>
+            <button class="btn sm" data-action="closeFind" data-tip="Close (Esc)"><i data-icon="X"></i></button>
+          </div>
+
+          <div id="welcome" class="welcome">
+            <div class="welcome-card">
+              <img src="/logo.svg" alt="" class="welcome-logo" />
+              <h1>PDF Tool</h1>
+              <p class="muted">Free, private and ad‑free. Your files never leave this computer.</p>
+              <div class="dropzone" id="dropzone">
+                <i data-icon="FileUp"></i>
+                <div><strong>Drop files here</strong> or</div>
+                <button class="btn primary labeled" data-action="open"><i data-icon="FolderOpen"></i><span>Open a file</span></button>
+                <div class="muted small">PDF, images (JPG, PNG, TIFF…), text, and Word / Excel / PowerPoint when Office is installed</div>
+              </div>
+              <div class="quick">
+                <button class="quick-btn" data-action="combine"><i data-icon="Files"></i><span>Combine files into one PDF</span></button>
+                <button class="quick-btn" data-action="imagesToPdf"><i data-icon="Images"></i><span>Images → PDF</span></button>
+                <button class="quick-btn" data-action="blankDoc"><i data-icon="FilePlus"></i><span>Blank document</span></button>
+              </div>
+              <div id="recent" class="recent"></div>
+            </div>
+          </div>
+
+          <div id="dropOverlay" class="drop-overlay" hidden><div><i data-icon="FileUp"></i><span>Drop to open</span></div></div>
+          <div id="busy" class="busy" hidden><div class="spinner"></div><span id="busyText">Working…</span></div>
+        </section>
+      </main>
+    </div>
+
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+    <div id="modalRoot"></div>
+    <div id="tooltip" class="tooltip" hidden></div>
+    <div id="printRoot"></div>
+    <input type="file" id="fileInput" hidden multiple />
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
