@@ -64,15 +64,10 @@ Every push to `main` builds the Windows installer automatically
 - **Test build:** push your changes, open the **Actions** tab, click the newest run,
   and download **PDF-Tool-Windows** under *Artifacts*. It's a zip with the
   `-setup.exe` (and an `.msi`) inside.
-- **Release:** create and push a version tag. The installer is attached to a new
-  GitHub Release that anyone with access can download:
-  ```
-  git tag v0.1.0
-  git push origin v0.1.0
-  ```
-
-Before tagging a new version, bump `version` in `package.json` and
-`src-tauri/tauri.conf.json` (and `src-tauri/Cargo.toml`).
+- **Release:** bump `version` in `package.json`, `src-tauri/tauri.conf.json` and
+  `src-tauri/Cargo.toml` (e.g. `0.1.0` → `0.2.0`) and push. When the build sees a version
+  that has no release yet, it publishes a GitHub Release (tag `v0.2.0`) with the
+  installer attached, ready to share.
 
 ## Developing locally
 
